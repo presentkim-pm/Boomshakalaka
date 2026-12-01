@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0 (2026-12-01)
+
+### ✨ Features
+- The result of each use is shown on the action bar, in the player's language (English and Korean), with a short click
+  sound: how many TNT were spawned, how many mobs were spawned by a spawn egg, and how many entities the diamond sword
+  removed.
+- Adds the `presentkim/libmultilingual` dependency for the per-player messages.
+
 ## 2.1.0
 
 ### 🐛 Fixes
