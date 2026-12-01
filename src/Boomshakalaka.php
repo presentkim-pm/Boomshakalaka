@@ -35,17 +35,20 @@ use pocketmine\block\BlockTypeIds;
 use pocketmine\block\TNT;
 use pocketmine\entity\Location;
 use pocketmine\entity\object\PrimedTNT;
+use kim\present\libmultilingual\traits\MultilingualPluginTrait;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerItemUseEvent;
 use pocketmine\item\Item;
 use pocketmine\item\ItemBlock;
 use pocketmine\item\ItemTypeIds;
+use pocketmine\item\ItemUseResult;
 use pocketmine\item\SpawnEgg;
 use pocketmine\math\Facing;
 use pocketmine\math\Vector3;
 use pocketmine\nbt\tag\CompoundTag;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
+use pocketmine\world\sound\ClickSound;
 
 use function count;
 use function is_dir;
@@ -53,6 +56,8 @@ use function rmdir;
 use function scandir;
 
 final class Boomshakalaka extends PluginBase implements Listener{
+    use MultilingualPluginTrait;
+
     public const PERMISSION_TNT = "boomshakalaka.tnt";
     public const PERMISSION_SPAWN_EGG = "boomshakalaka.spawnegg";
     public const PERMISSION_CLEAR = "boomshakalaka.clear";
@@ -81,20 +86,34 @@ final class Boomshakalaka extends PluginBase implements Listener{
     }
 
     /**
-     * @return array{string, Closure(Player, Item) : void}|null the permission and handler of the given item,
-     *                                                         or null if the item does nothing
+     * @return array{string, Closure(Player, Item) : int, string}|null the permission, the handler (returns how many
+     *                                                                  entities it affected) and the result message
+     *                                                                  key of the given item, or null if the item
+     *                                                                  does nothing
      */
     private function getUseHandler(Item $item) : ?array{
         return match(true){
-            $item instanceof ItemBlock && $item->getBlock() instanceof TNT => [self::PERMISSION_TNT, $this->useTnt(...)],
-            $item instanceof SpawnEgg => [self::PERMISSION_SPAWN_EGG, $this->useSpawnEgg(...)],
-            $item->getTypeId() === ItemTypeIds::DIAMOND_SWORD => [self::PERMISSION_CLEAR, $this->useDiamondSword(...)],
+            $item instanceof ItemBlock && $item->getBlock() instanceof TNT => [
+                self::PERMISSION_TNT,
+                $this->useTnt(...),
+                "boomshakalaka.result.tnt"
+            ],
+            $item instanceof SpawnEgg => [
+                self::PERMISSION_SPAWN_EGG,
+                $this->useSpawnEgg(...),
+                "boomshakalaka.result.spawnegg"
+            ],
+            $item->getTypeId() === ItemTypeIds::DIAMOND_SWORD => [
+                self::PERMISSION_CLEAR,
+                $this->useDiamondSword(...),
+                "boomshakalaka.result.clear"
+            ],
             default => null
         };
     }
 
-    /** Spawns a primed TNT on the ground along the player's line of sight */
-    private function useTnt(Player $player, Item $_) : void{
+    /** Spawns a primed TNT on the ground along the player's line of sight, returns how many were spawned */
+    private function useTnt(Player $player, Item $_) : int{
         $i = 0;
         foreach($player->getLineOfSight(120) as $block){
             $block = $this->dropToGround($block);
@@ -105,29 +124,45 @@ final class Boomshakalaka extends PluginBase implements Listener{
             );
             $entity->spawnToAll();
         }
+        return $i;
     }
 
-    /** Uses the spawn egg on the ground along the player's line of sight */
-    private function useSpawnEgg(Player $player, Item $item) : void{
+    /** Uses the spawn egg on the ground along the player's line of sight, returns how many mobs were spawned */
+    private function useSpawnEgg(Player $player, Item $item) : int{
         if(!$item instanceof SpawnEgg){
-            return;
+            return 0;
         }
 
+        $spawned = 0;
         foreach($player->getLineOfSight(40) as $block){
             $block = $this->dropToGround($block);
 
             $returnedItems = [];
-            (clone $item)->onInteractBlock($player, $block, $block, Facing::UP, new Vector3(0, 0, 0), $returnedItems);
+            $result = (clone $item)->onInteractBlock(
+                $player,
+                $block,
+                $block,
+                Facing::UP,
+                new Vector3(0, 0, 0),
+                $returnedItems
+            );
+            if($result === ItemUseResult::SUCCESS){
+                ++$spawned;
+            }
         }
+        return $spawned;
     }
 
-    /** Despawns every entity of the world except the players */
-    private function useDiamondSword(Player $player, Item $_) : void{
+    /** Despawns every entity of the world except the players, returns how many were removed */
+    private function useDiamondSword(Player $player, Item $_) : int{
+        $removed = 0;
         foreach($player->getWorld()->getEntities() as $entity){
             if(!$entity instanceof Player){
                 $entity->flagForDespawn();
+                ++$removed;
             }
         }
+        return $removed;
     }
 
     /** Moves down from the given block until the block below it is not air */
@@ -146,7 +181,7 @@ final class Boomshakalaka extends PluginBase implements Listener{
         if($use === null){
             return;
         }
-        [$permission, $handler] = $use;
+        [$permission, $handler, $messageKey] = $use;
         if(!$player->hasPermission($permission)){
             return;
         }
@@ -158,6 +193,9 @@ final class Boomshakalaka extends PluginBase implements Listener{
             return;
         }
         $this->lastUseTicks[$player] = $currentTick;
-        $handler($player, $item);
+        $count = $handler($player, $item);
+
+        $player->sendActionBarMessage($this->translate($messageKey, ["0" => $count], $player));
+        $player->getWorld()->addSound($player->getPosition(), new ClickSound(), [$player]);
     }
 }
