@@ -36,6 +36,7 @@ use pocketmine\block\TNT;
 use pocketmine\entity\Location;
 use pocketmine\entity\object\PrimedTNT;
 use kim\present\libmultilingual\traits\MultilingualPluginTrait;
+use kim\present\utils\session\Cooldown;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerItemUseEvent;
 use pocketmine\item\Item;
@@ -65,11 +66,10 @@ final class Boomshakalaka extends PluginBase implements Listener{
     /** Ticks a player must wait between two uses, so holding the use button does not repeat it every few ticks */
     public const COOLDOWN_TICKS = 20;
 
-    /** @phpstan-var \WeakMap<Player, int> the server tick of each player's last use */
-    private \WeakMap $lastUseTicks;
+    private Cooldown $useCooldown;
 
     protected function onEnable() : void{
-        $this->lastUseTicks = new \WeakMap();
+        $this->useCooldown = Cooldown::ticks(self::COOLDOWN_TICKS);
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
 
         /**
@@ -187,12 +187,9 @@ final class Boomshakalaka extends PluginBase implements Listener{
         }
 
         $event->cancel();
-        $currentTick = $this->getServer()->getTick();
-        $lastTick = $this->lastUseTicks[$player] ?? null;
-        if($lastTick !== null && $currentTick - $lastTick < self::COOLDOWN_TICKS){
+        if(!$this->useCooldown->try($player)){
             return;
         }
-        $this->lastUseTicks[$player] = $currentTick;
         $count = $handler($player, $item);
 
         $player->sendActionBarMessage($this->translate($messageKey, ["0" => $count], $player));
