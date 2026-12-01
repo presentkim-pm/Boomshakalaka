@@ -28,12 +28,20 @@
 - **What it does**
   - Right-click (use) one of the items below and it acts on every block along your line of sight.
   - The use event is cancelled, so the item itself is never placed or consumed by the normal action.
+  - Each player can use it once per second (20 ticks), so holding the use button does not repeat it every few ticks.
 - **Items**
   - **TNT** : spawns a primed TNT on the ground along the line of sight (up to 120 blocks), with increasing fuse times.
   - **Spawn eggs** : spawns the egg's entity on the ground along the line of sight (up to 40 blocks).
   - **Diamond sword** : despawns every entity in your world except players.
+- **Permissions** (all `op` by default; players without the permission use the item normally)
+
+  | Permission               | Item          |
+  |--------------------------|---------------|
+  | `boomshakalaka.tnt`      | TNT           |
+  | `boomshakalaka.spawnegg` | Spawn eggs    |
+  | `boomshakalaka.clear`    | Diamond sword |
 - **Warning**
-  - This is a stress-test tool. It has **no permission check**: give these items only to players you trust.
+  - This is a stress-test tool. Grant these permissions only to players you trust.
 
 ---
 

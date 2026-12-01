@@ -2,8 +2,19 @@
 name: Boomshakalaka
 main: kim\present\test\Boomshakalaka
 src-namespace-prefix: kim\present\test
-version: 2.0.0
+version: 2.1.0
 api: [ 5.51.0 ]
 author: PresentKim
 description: Simple performance test tool!
+
+permissions:
+  boomshakalaka.tnt:
+    description: Spawn primed TNT along the line of sight with a TNT item
+    default: op
+  boomshakalaka.spawnegg:
+    description: Spawn mobs along the line of sight with a spawn egg
+    default: op
+  boomshakalaka.clear:
+    description: Despawn every entity of the world except players with a diamond sword
+    default: op
 ...
