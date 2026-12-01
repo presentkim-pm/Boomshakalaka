@@ -29,6 +29,8 @@
   - Right-click (use) one of the items below and it acts on every block along your line of sight.
   - The use event is cancelled, so the item itself is never placed or consumed by the normal action.
   - Each player can use it once per second (20 ticks), so holding the use button does not repeat it every few ticks.
+  - The result (how many TNT or mobs were spawned, how many entities were removed) is shown on the action bar in your
+    language (English, Korean) with a click sound.
 - **Items**
   - **TNT** : spawns a primed TNT on the ground along the line of sight (up to 120 blocks), with increasing fuse times.
   - **Spawn eggs** : spawns the egg's entity on the ground along the line of sight (up to 40 blocks).
