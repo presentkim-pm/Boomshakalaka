@@ -53,7 +53,18 @@ use function rmdir;
 use function scandir;
 
 final class Boomshakalaka extends PluginBase implements Listener{
+    public const PERMISSION_TNT = "boomshakalaka.tnt";
+    public const PERMISSION_SPAWN_EGG = "boomshakalaka.spawnegg";
+    public const PERMISSION_CLEAR = "boomshakalaka.clear";
+
+    /** Ticks a player must wait between two uses, so holding the use button does not repeat it every few ticks */
+    public const COOLDOWN_TICKS = 20;
+
+    /** @phpstan-var \WeakMap<Player, int> the server tick of each player's last use */
+    private \WeakMap $lastUseTicks;
+
     protected function onEnable() : void{
+        $this->lastUseTicks = new \WeakMap();
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
 
         /**
@@ -69,12 +80,15 @@ final class Boomshakalaka extends PluginBase implements Listener{
         }
     }
 
-    /** @return (Closure(Player, Item) : void)|null the handler of the given item, or null if the item does nothing */
-    private function getUseHandler(Item $item) : ?Closure{
+    /**
+     * @return array{string, Closure(Player, Item) : void}|null the permission and handler of the given item,
+     *                                                         or null if the item does nothing
+     */
+    private function getUseHandler(Item $item) : ?array{
         return match(true){
-            $item instanceof ItemBlock && $item->getBlock() instanceof TNT => $this->useTnt(...),
-            $item instanceof SpawnEgg => $this->useSpawnEgg(...),
-            $item->getTypeId() === ItemTypeIds::DIAMOND_SWORD => $this->useDiamondSword(...),
+            $item instanceof ItemBlock && $item->getBlock() instanceof TNT => [self::PERMISSION_TNT, $this->useTnt(...)],
+            $item instanceof SpawnEgg => [self::PERMISSION_SPAWN_EGG, $this->useSpawnEgg(...)],
+            $item->getTypeId() === ItemTypeIds::DIAMOND_SWORD => [self::PERMISSION_CLEAR, $this->useDiamondSword(...)],
             default => null
         };
     }
@@ -128,10 +142,22 @@ final class Boomshakalaka extends PluginBase implements Listener{
     public function onPlayerItemUse(PlayerItemUseEvent $event) : void{
         $player = $event->getPlayer();
         $item = $player->getInventory()->getItemInHand();
-        $handler = $this->getUseHandler($item);
-        if($handler !== null){
-            $event->cancel();
-            $handler($player, $item);
+        $use = $this->getUseHandler($item);
+        if($use === null){
+            return;
         }
+        [$permission, $handler] = $use;
+        if(!$player->hasPermission($permission)){
+            return;
+        }
+
+        $event->cancel();
+        $currentTick = $this->getServer()->getTick();
+        $lastTick = $this->lastUseTicks[$player] ?? null;
+        if($lastTick !== null && $currentTick - $lastTick < self::COOLDOWN_TICKS){
+            return;
+        }
+        $this->lastUseTicks[$player] = $currentTick;
+        $handler($player, $item);
     }
 }

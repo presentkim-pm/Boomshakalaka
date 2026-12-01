@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0
+
+### 🐛 Fixes
+- Any player could spawn up to 120 primed TNT, fill their line of sight with mobs, or despawn every entity of the world
+  with a diamond sword. Each item now needs a permission (`boomshakalaka.tnt`, `boomshakalaka.spawnegg`,
+  `boomshakalaka.clear`, all `op` by default); without it the item works as usual.
+- Holding the use button repeated the action every few ticks. Each player can now use it once per second (20 ticks).
+
 ## 2.0.0 (2026-11-27)
 
 The plugin for PocketMine-MP API 4 is kept on the
